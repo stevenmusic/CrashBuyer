@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-25T04:09:04.910Z",
+  "updatedAt": "2026-11-25T21:37:15.619Z",
   "default": "spy",
   "instruments": [
     {
@@ -8,8 +8,8 @@
       "name": "S&P 500",
       "proxy": false,
       "accumulating": false,
-      "start": "2016-11-25",
-      "end": "2026-11-23",
+      "start": "2016-11-28",
+      "end": "2026-11-24",
       "count": 2512
     },
     {
@@ -19,8 +19,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-01-03",
-      "end": "2026-11-24",
-      "count": 6765
+      "end": "2026-11-25",
+      "count": 6766
     },
     {
       "id": "voo",
@@ -49,8 +49,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-01-03",
-      "end": "2026-11-24",
-      "count": 6765
+      "end": "2026-11-25",
+      "count": 6766
     },
     {
       "id": "cspx",
