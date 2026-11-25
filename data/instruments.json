@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-24T22:20:34.799Z",
+  "updatedAt": "2026-11-25T03:30:42.047Z",
   "default": "spy",
   "instruments": [
     {
@@ -59,8 +59,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2010-05-19",
-      "end": "2026-11-23",
-      "count": 6033
+      "end": "2026-11-24",
+      "count": 6034
     }
   ]
 }
