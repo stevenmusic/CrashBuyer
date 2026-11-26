@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-25T21:37:15.619Z",
+  "updatedAt": "2026-11-26T02:46:29.839Z",
   "default": "spy",
   "instruments": [
     {
@@ -29,8 +29,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2010-09-09",
-      "end": "2026-11-24",
-      "count": 4078
+      "end": "2026-11-25",
+      "count": 4079
     },
     {
       "id": "ivv",
@@ -39,8 +39,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-05-19",
-      "end": "2026-11-24",
-      "count": 6669
+      "end": "2026-11-25",
+      "count": 6670
     },
     {
       "id": "qqq",
@@ -59,8 +59,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2010-05-19",
-      "end": "2026-11-24",
-      "count": 6034
+      "end": "2026-11-25",
+      "count": 6035
     }
   ]
 }
