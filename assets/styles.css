@@ -1662,3 +1662,106 @@ main {
   border: 1px solid var(--surface);
   transform: translate(-50%, -50%);
 }
+
+/* ------------------------------------------------------- next rung, fill */
+
+.readout-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+.btn-fill {
+  margin-left: auto;
+}
+
+/* ------------------------------------------------------------- tab bar */
+
+/* Wide screens show every board at once; the bar only exists on a phone. */
+.tabbar {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding: 4px env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 48px;
+    padding: 6px 0 4px;
+    border: 0;
+    background: none;
+    color: var(--ink-faint);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tab svg {
+    width: 22px;
+    height: 22px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .tab[aria-pressed='true'] {
+    color: var(--accent-deep);
+  }
+
+  /* Room for the bar, so the last board never sits underneath it. */
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  /* One pane at a time. The tape belongs to both Market and Trade: a trade
+     ticket without the price and drawdown beside it is a form with no
+     context. */
+  body[data-tab='market'] [data-pane]:not([data-pane~='market']),
+  body[data-tab='trade'] [data-pane]:not([data-pane~='trade']),
+  body[data-tab='perf'] [data-pane]:not([data-pane~='perf']),
+  body[data-tab='log'] [data-pane]:not([data-pane~='log']) {
+    display: none;
+  }
+
+  /* On the Trade pane the tape is context, not a control panel: crash
+     presets and alert settings stay on Market. */
+  body[data-tab='trade'] .tape-controls,
+  body[data-tab='trade'] .tape-meter,
+  body[data-tab='trade'] .alerts-hint {
+    display: none;
+  }
+
+  /* The peak is one subtraction away from price and drawdown, and the next
+     rung says more in the same space. */
+  .readout-peak {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  /* Wrappers whose every board is on another pane would still take a gap. */
+  body[data-tab='market'] .workbench,
+  body[data-tab='market'] .ledger-row,
+  body[data-tab='trade'] .ledger-row,
+  body[data-tab='perf'] .workbench,
+  body[data-tab='log'] .workbench {
+    display: none;
+  }
+}

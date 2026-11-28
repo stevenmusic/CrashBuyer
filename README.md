@@ -92,13 +92,21 @@ Prices are index closes: no dividends, fees, taxes or slippage. Educational only
 manifest is written by the fetcher, so an instrument that failed to download is
 simply absent rather than 404-ing at runtime.
 
-| Instrument | Source                                  | Key                    |
-| ---------- | --------------------------------------- | ---------------------- |
-| ^GSPC      | FRED `SP500` — real index levels        | free FRED key          |
-| SPY        | Tiingo, falling back to stockanalysis   | free Tiingo key, or none |
-| VOO / IVV  | same                                    | same                   |
-| QQQ        | same (Nasdaq 100, not the S&P)          | same                   |
-| CSPX       | justETF, by ISIN, in USD                | none                   |
+| Group | Instruments | Source | Key |
+| ----- | ----------- | ------ | --- |
+| S&P 500 · US | ^GSPC | FRED `SP500` — real index levels | free FRED key |
+| | SPY, VOO, IVV, SPYM (was SPLG), RSP | Tiingo, falling back to stockanalysis | free Tiingo key, or none |
+| Nasdaq 100 · US | ^NDX | FRED `NASDAQ100` | free FRED key |
+| | QQQ, QQQM | Tiingo, falling back to stockanalysis | same |
+| S&P 500 · Ireland UCITS (Acc) | CSPX, VUAA, SPYL, SPXS | justETF, by ISIN, in USD | none |
+| Nasdaq 100 · Ireland UCITS (Acc) | CNDX, EQAC | justETF, by ISIN, in USD | none |
+
+Only accumulating UCITS share classes are carried, and leveraged funds are
+left out on purpose: a 2x or 3x fund's drawdowns are not the index's, so the
+ladder would arm on the leverage rather than the market.
+
+An instrument whose source fails on a given run keeps its committed series in
+the manifest instead of vanishing from the picker until the source recovers.
 
 Daily bars only. A monthly long history (Shiller, back to 1871) was tried and
 removed: averaging a month of closes hides exactly the intramonth collapses this
@@ -213,6 +221,18 @@ bottoms at −33.86% in the Covid crash against the index's −33.92%), so it is
 comparable against itself but not against the others. It also only lists from
 May 2010, so it reaches neither 2000 nor 2008; IVV is the same fund in its US,
 distributing form, with history back to 2000-05.
+
+## Phone layout
+
+Below 860px the six boards become four panes behind a bottom tab bar —
+Market (tape and chart), Trade (ladder, ticket, portfolio, with the price
+readouts kept on top), Performance and Log — instead of one scroll several
+screens long. The chosen pane is remembered. Wider screens show everything.
+
+The tape's **Next rung** readout says which rung arms next, at what price and
+how much further the price has to fall from here. **Fill ladder** in the
+Allocation Guide buys, in one trade, whatever the armed rungs call for less
+what has already been bought since the current peak.
 
 ## Language
 

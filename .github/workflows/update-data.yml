@@ -107,7 +107,10 @@ jobs:
             git add .github/keepalive
             git commit -m "chore: keepalive — no commit in ${age} days"
           else
-            git commit -m "data: refresh daily closes through $(node -p "require('./data/instruments.json').instruments[0].end")"
+            # The newest bar across every instrument: the first entry is the
+            # index, which FRED publishes a day or more behind the ETFs, so
+            # naming its date made a same-day refresh read as a stale one.
+            git commit -m "data: refresh daily closes through $(node -p "require('./data/instruments.json').newest")"
           fi
 
           if [ -n "$KEEPALIVE_PAT" ]; then
