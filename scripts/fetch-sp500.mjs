@@ -31,31 +31,42 @@ const DATA_DIR = resolve(ROOT, 'data');
  */
 const DEFAULT_ID = 'spy';
 
+// `group` drives the picker's sections: which index the fund follows, and
+// whether it is a US listing or an Irish UCITS one.
 const INSTRUMENTS = [
-  { id: 'sp500', symbol: '^GSPC', name: 'S&P 500', kind: 'index', proxy: false },
-  { id: 'spy', symbol: 'SPY', name: 'SPY · SPDR S&P 500', kind: 'etf', proxy: true },
-  { id: 'voo', symbol: 'VOO', name: 'VOO · Vanguard S&P 500', kind: 'etf', proxy: true },
-  { id: 'ivv', symbol: 'IVV', name: 'IVV · iShares Core S&P 500', kind: 'etf', proxy: true },
-  { id: 'qqq', symbol: 'QQQ', name: 'QQQ · Invesco Nasdaq 100', kind: 'etf', proxy: true },
-  {
-    id: 'cspx',
-    symbol: 'CSPX',
-    name: 'CSPX · iShares Core S&P 500 UCITS',
-    kind: 'etf',
-    proxy: true,
-    // Not on any US-listing feed: Tiingo answers "Ticker not found" for every
-    // spelling and Twelve Data gates the London line behind a paid plan.
-    // justETF serves it by ISIN with no key, in whichever currency is asked
-    // for — USD here, so the London line rather than the EUR Xetra one.
-    isin: 'IE00B5BMR087',
-    via: 'justetf',
-    // The one that has to be labelled: CSPX reinvests its dividends inside the
-    // fund, so its price is a total-return series while SPY, VOO and IVV quote
-    // price only. Over the window they share, 2010-05-19 to 2026-08-18, that is
-    // 8.78x against SPY's 6.87x — 1.52%/yr that is dividends, not skill.
-    accumulating: true,
-  },
-];
+  // ---------------------------------------------------------------- S&P 500
+  { id: 'sp500', symbol: '^GSPC', name: 'S&P 500', kind: 'index', proxy: false, group: 'sp500', fred: 'SP500' },
+  { id: 'spy', symbol: 'SPY', name: 'SPY · SPDR S&P 500', kind: 'etf', proxy: true, group: 'sp500' },
+  { id: 'voo', symbol: 'VOO', name: 'VOO · Vanguard S&P 500', kind: 'etf', proxy: true, group: 'sp500' },
+  { id: 'ivv', symbol: 'IVV', name: 'IVV · iShares Core S&P 500', kind: 'etf', proxy: true, group: 'sp500' },
+  // SPLG was renamed SPYM in October 2025; same fund, same history.
+  { id: 'spym', symbol: 'SPYM', name: 'SPYM · SPDR Portfolio S&P 500', kind: 'etf', proxy: true, group: 'sp500' },
+  { id: 'rsp', symbol: 'RSP', name: 'RSP · Invesco S&P 500 Equal Weight', kind: 'etf', proxy: true, group: 'sp500' },
+  // ------------------------------------------------------------- Nasdaq 100
+  // FRED's NASDAQ100 is not on the rolling ten-year licence SP500 is, so the
+  // index itself reaches back to the 2000 floor.
+  { id: 'ndx', symbol: '^NDX', name: 'Nasdaq 100', kind: 'index', proxy: false, group: 'ndx', fred: 'NASDAQ100' },
+  { id: 'qqq', symbol: 'QQQ', name: 'QQQ · Invesco Nasdaq 100', kind: 'etf', proxy: true, group: 'ndx' },
+  { id: 'qqqm', symbol: 'QQQM', name: 'QQQM · Invesco Nasdaq 100 (low-cost)', kind: 'etf', proxy: true, group: 'ndx' },
+  // ------------------------------------------------- Irish UCITS, accumulating
+  // Not on any US-listing feed: Tiingo answers "Ticker not found" for every
+  // spelling and Twelve Data gates the London lines behind a paid plan.
+  // justETF serves them by ISIN with no key, in whichever currency is asked
+  // for — USD here. Only accumulating share classes are carried: their price
+  // reinvests dividends, so it is a total-return series and is labelled so.
+  // Over 2010-05-19 to 2026-08-18 CSPX ran 8.78x against SPY's 6.87x —
+  // 1.52%/yr that is dividends, not skill.
+  { id: 'cspx', symbol: 'CSPX', name: 'CSPX · iShares Core S&P 500 UCITS', isin: 'IE00B5BMR087' },
+  { id: 'vuaa', symbol: 'VUAA', name: 'VUAA · Vanguard S&P 500 UCITS', isin: 'IE00BFMXXD54' },
+  { id: 'spyl', symbol: 'SPYL', name: 'SPYL · SPDR S&P 500 UCITS', isin: 'IE000XZSV718' },
+  { id: 'spxs', symbol: 'SPXS', name: 'SPXS · Invesco S&P 500 UCITS', isin: 'IE00B3YCGJ38' },
+  { id: 'cndx', symbol: 'CNDX', name: 'CNDX · iShares Nasdaq 100 UCITS', isin: 'IE00B53SZB19', index: 'ndx' },
+  { id: 'eqac', symbol: 'EQAC', name: 'EQAC · Invesco EQQQ Nasdaq-100 UCITS', isin: 'IE00BFZXGZ54', index: 'ndx' },
+].map((i) =>
+  i.isin
+    ? { kind: 'etf', proxy: true, via: 'justetf', accumulating: true, group: `${i.index ?? 'sp500'}-ucits`, ...i, index: undefined }
+    : i
+);
 
 const fileFor = (id) => resolve(DATA_DIR, `${id}.json`);
 
@@ -123,16 +134,15 @@ async function get(url, accept, attempts = 3) {
 }
 
 /**
- * FRED's official API — real daily S&P 500 index closes. The SP500 series only
- * covers the last 10 years, which is exactly the window it is used for here.
+ * FRED's official API — real daily index closes. SP500 only covers a rolling
+ * ten years (a licence, not an API limit); NASDAQ100 reaches back to 1986, so
+ * it is cut at the same START_FROM floor as everything else.
  * Holidays come through as "." and are dropped.
  */
-async function fromFred() {
-  const start = new Date();
-  start.setUTCFullYear(start.getUTCFullYear() - 11);
+async function fromFred(seriesId) {
   const url =
     'https://api.stlouisfed.org/fred/series/observations' +
-    `?series_id=SP500&file_type=json&observation_start=${start.toISOString().slice(0, 10)}` +
+    `?series_id=${encodeURIComponent(seriesId)}&file_type=json&observation_start=${START_FROM}` +
     `&api_key=${encodeURIComponent(process.env.FRED_API_KEY)}`;
 
   const json = await (await get(url, 'application/json')).json();
@@ -398,7 +408,7 @@ const pack = (rows, extra) => ({
 async function fetchInstrument(instrument) {
   if (instrument.kind === 'index') {
     if (!process.env.FRED_API_KEY) return { skipped: 'no FRED_API_KEY' };
-    const rows = normalise(await fromFred());
+    const rows = normalise(await fromFred(instrument.fred));
     if (rows.length < 500) throw new Error(`only ${rows.length} rows`);
     return { payload: pack(rows, { ...instrument, source: 'fred' }) };
   }
@@ -437,6 +447,28 @@ async function fetchInstrument(instrument) {
   return { payload: pack(rows, { ...instrument, source: 'stockanalysis' }) };
 }
 
+const manifestEntry = (instrument, payload) => ({
+  id: instrument.id,
+  symbol: instrument.symbol,
+  name: instrument.name,
+  group: instrument.group,
+  proxy: instrument.proxy,
+  accumulating: Boolean(instrument.accumulating),
+  start: payload.start,
+  end: payload.end,
+  count: payload.count,
+});
+
+/** The series committed by an earlier run, if there is one. */
+async function committed(instrument) {
+  try {
+    const prev = JSON.parse(await readFile(fileFor(instrument.id), 'utf8'));
+    return Array.isArray(prev?.dates) && prev.dates.length ? prev : null;
+  } catch {
+    return null;
+  }
+}
+
 async function main() {
   await mkdir(DATA_DIR, { recursive: true });
   const available = [];
@@ -447,21 +479,16 @@ async function main() {
       const { payload, skipped } = await fetchInstrument(instrument);
       if (skipped) {
         console.log(`[fetch] ${instrument.id.padEnd(6)} skipped — ${skipped}`);
+        // Skipping is about today's run, not the instrument: keep offering
+        // whatever an earlier run committed.
+        const prev = await committed(instrument);
+        if (prev) available.push(manifestEntry(instrument, prev));
         continue;
       }
       const file = fileFor(instrument.id);
       await assertNotWorse(file, payload);
       await writeFile(file, JSON.stringify(payload) + '\n');
-      available.push({
-        id: instrument.id,
-        symbol: instrument.symbol,
-        name: instrument.name,
-        proxy: instrument.proxy,
-        accumulating: Boolean(instrument.accumulating),
-        start: payload.start,
-        end: payload.end,
-        count: payload.count,
-      });
+      available.push(manifestEntry(instrument, payload));
       console.log(
         `[fetch] ${instrument.id.padEnd(6)} ${payload.count} bars ${payload.start} → ${payload.end}` +
           ` (last ${payload.closes.at(-1)})`
@@ -469,6 +496,14 @@ async function main() {
     } catch (err) {
       failures.push(`${instrument.id}: ${err.message}`);
       console.warn(`[fetch] ${instrument.id.padEnd(6)} failed — ${err.message}`);
+      // One upstream having a bad day used to drop the instrument from the
+      // picker until it recovered, along with every book kept on it. The
+      // committed series is a day old at worst; offer that instead.
+      const prev = await committed(instrument);
+      if (prev) {
+        available.push(manifestEntry(instrument, prev));
+        console.warn(`[fetch] ${instrument.id.padEnd(6)} keeping committed series through ${prev.end}`);
+      }
     }
   }
 
@@ -478,11 +513,13 @@ async function main() {
   }
 
   // The manifest is what the page reads to build its picker, so an instrument
-  // that failed today simply does not appear rather than 404-ing at runtime.
+  // that has never downloaded simply does not appear rather than 404-ing.
   const preferred = available.some((a) => a.id === DEFAULT_ID) ? DEFAULT_ID : available[0].id;
-  const manifest = { updatedAt: new Date().toISOString(), default: preferred, instruments: available };
+  const newest = available.map((a) => a.end).sort().at(-1);
+  const manifest = { updatedAt: new Date().toISOString(), default: preferred, newest, instruments: available };
   await writeFile(resolve(DATA_DIR, 'instruments.json'), JSON.stringify(manifest, null, 2) + '\n');
   console.log(`[fetch] manifest: ${available.map((a) => a.id).join(', ')} (default ${manifest.default})`);
+  if (failures.length) console.warn(`[fetch] ${failures.length} failed:\n  ${failures.join('\n  ')}`);
 }
 
 main();

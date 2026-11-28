@@ -62,6 +62,9 @@ function episodeThreshold() {
 
 const el = (id) => document.getElementById(id);
 
+/** The phone-width panes, in tab-bar order. */
+const TABS = ['market', 'trade', 'perf', 'log'];
+
 const dom = {
   layout: el('layout'),
   dataStatus: el('data-status'),
@@ -80,6 +83,10 @@ const dom = {
   curPrice: el('cur-price'),
   curDd: el('cur-dd'),
   curPeak: el('cur-peak'),
+  curNext: el('cur-next'),
+  curNextGap: el('cur-next-gap'),
+  fillLadder: el('fill-ladder'),
+  tabbar: el('tabbar'),
   todayRange: el('today-range'),
   todayRangeLo: el('today-range-lo'),
   todayRangeHi: el('today-range-hi'),
@@ -174,6 +181,7 @@ const state = {
   alerts: false,
   alertStep: DEFAULT_ALERT_STEP,
   alertBasis: 'peak',
+  tab: 'market',
 };
 
 function save() {
@@ -188,6 +196,7 @@ function save() {
         alerts: state.alerts,
         alertStep: state.alertStep,
         alertBasis: state.alertBasis,
+        tab: state.tab,
         lang: getLang(),
         books: {
           ...books,
@@ -226,6 +235,7 @@ function restoreSettings(saved) {
   if (typeof saved.alerts === 'boolean') state.alerts = saved.alerts;
   if (ALERT_STEPS.includes(saved.alertStep)) state.alertStep = saved.alertStep;
   if (saved.alertBasis === 'peak' || saved.alertBasis === 'trade') state.alertBasis = saved.alertBasis;
+  if (TABS.includes(saved.tab)) state.tab = saved.tab;
 
   // Saves from before the picker kept a single book at the top level.
   books = saved.books ?? {};
@@ -512,6 +522,64 @@ function suggest() {
   render();
 }
 
+/**
+ * The bar the current drawdown is measured from: the last close that set the
+ * running peak at or before the day pointer.
+ */
+function peakIndex(i) {
+  let j = i;
+  while (j > 0 && series.closes[j] < peaks[i]) j--;
+  return j;
+}
+
+/**
+ * What the ladder still owes this drawdown: every armed rung's amount, less
+ * whatever was already bought since the peak. Buys before the peak belonged to
+ * an earlier selloff and do not count against this one.
+ */
+function ladderGap() {
+  const { i, peak, drawdown } = market();
+  const armed = allocationRows(peak, state.ladderBase, drawdown).filter((r) => r.armed);
+  const from = peakIndex(i);
+  const spent = state.trades
+    .filter((trade) => trade.action === 'BUY' && trade.day - 1 > from && trade.day - 1 <= i)
+    .reduce((sum, trade) => sum + trade.amount, 0);
+  const target = armed.reduce((sum, rung) => sum + rung.amount, 0);
+  return { armed, gap: Math.round((target - spent) * 100) / 100 };
+}
+
+/** One tap for what used to be a Use per rung, then Execute. */
+function fillLadder() {
+  const { drawdown } = market();
+  const { armed, gap } = ladderGap();
+  if (!armed.length) {
+    message('msg.fillNone', 'error', () => [percent(drawdown)]);
+    return;
+  }
+  if (gap < 1) {
+    message('msg.fillDone', 'ok');
+    return;
+  }
+  setAction('BUY');
+  dom.amountInput.value = String(gap);
+  execute();
+  if (lastMessage?.tone === 'ok') {
+    const deepest = armed[armed.length - 1];
+    message('msg.filled', 'ok', () => [money(gap), (deepest.drawdown * 100).toFixed(0)]);
+    // The button sits above the ticket, so on a phone the message lands
+    // off-screen; say it where the eye already is.
+    toast(dom.tradeMsg.textContent);
+  }
+}
+
+function setTab(tab) {
+  state.tab = TABS.includes(tab) ? tab : 'market';
+  document.body.dataset.tab = state.tab;
+  for (const button of dom.tabbar.querySelectorAll('[data-tab]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.tab === state.tab));
+  }
+}
+
 function removeTrade(id) {
   state.trades = state.trades.filter((trade) => trade.id !== id);
   message(null);
@@ -611,6 +679,9 @@ function switchLang(lang) {
   }
   applyStatic();
   applyInstrumentLabels();
+  for (const group of dom.instrument.querySelectorAll('optgroup')) {
+    group.label = t(`group.${group.dataset.group}`);
+  }
   buildPresets();
   replayMessage();
   renderDataStatus();
@@ -635,6 +706,16 @@ function renderMarket({ date, currentPrice, peak, drawdown }) {
   dom.curDd.textContent = percent(drawdown);
   dom.curDd.classList.toggle('is-loss', drawdown < -0.0001);
   dom.curPeak.textContent = fmtPrice(peak);
+
+  const next = allocationRows(peak, state.ladderBase, drawdown).find((rung) => !rung.armed);
+  if (next) {
+    dom.curNext.textContent = `−${(next.drawdown * 100).toFixed(0)}% · ${fmtPrice(next.triggerPrice)}`;
+    // How much further the price has to fall from here, not from the peak.
+    dom.curNextGap.textContent = t('mkt.nextGap', percent(next.triggerPrice / currentPrice - 1));
+  } else {
+    dom.curNext.textContent = t('mkt.allArmed');
+    dom.curNextGap.textContent = '';
+  }
 
   const pinned = Math.min(1, Math.max(0, -drawdown / METER_FLOOR));
   dom.meterMarker.style.left = `${pinned * 100}%`;
@@ -950,6 +1031,14 @@ function bindEvents() {
   dom.actSell.addEventListener('click', () => setAction('SELL'));
   dom.amountInput.addEventListener('input', () => render());
   dom.suggestBtn.addEventListener('click', suggest);
+  dom.fillLadder.addEventListener('click', fillLadder);
+  dom.tabbar.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-tab]');
+    if (!button) return;
+    setTab(button.dataset.tab);
+    save();
+    window.scrollTo({ top: 0 });
+  });
   dom.executeBtn.addEventListener('click', execute);
   dom.resetAll.addEventListener('click', resetAll);
   dom.alertsToggle.addEventListener('change', () => setAlerts(dom.alertsToggle.checked));
@@ -1135,14 +1224,30 @@ async function switchInstrument(id) {
 function buildInstrumentPicker() {
   if (!manifest) return;
   dom.instrument.hidden = false;
+  // Grouped by index and listing, so fifteen-odd funds stay findable. A
+  // manifest from before groups existed lands everything in one unlabelled run.
+  const groups = new Map();
+  for (const entry of manifest.instruments) {
+    const key = entry.group ?? '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  const option = (entry) => {
+    const node = document.createElement('option');
+    node.value = entry.id;
+    node.textContent = entry.name;
+    node.selected = entry.id === state.instrument;
+    return node;
+  };
   dom.instrument.replaceChildren(
-    ...manifest.instruments.map((entry) => {
-      const option = document.createElement('option');
-      option.value = entry.id;
-      option.textContent = entry.name;
-      option.selected = entry.id === state.instrument;
-      return option;
-    })
+    ...[...groups].map(([key, entries]) => {
+      if (!key) return entries.map(option);
+      const group = document.createElement('optgroup');
+      group.dataset.group = key;
+      group.label = t(`group.${key}`);
+      group.append(...entries.map(option));
+      return [group];
+    }).flat()
   );
   dom.instrument.addEventListener('change', () => switchInstrument(dom.instrument.value));
 }
@@ -1197,6 +1302,7 @@ async function main() {
   alertedLevel = bandNow();
 
   buildInstrumentPicker();
+  setTab(state.tab);
   chart = createChart(dom.chart, dom.chartTip, {
     onScrub: (day) => setDay(day),
     onZoom: (zoomed) => {

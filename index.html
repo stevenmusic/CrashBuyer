@@ -68,7 +68,7 @@
 
     <main id="layout" aria-busy="true">
       <!-- =============================================================== tape -->
-      <section class="tape">
+      <section class="tape" data-pane="market trade">
         <div class="tape-readouts">
           <div class="readout">
             <span class="readout-label" data-i18n="mkt.currentDate">Current Date</span>
@@ -94,7 +94,14 @@
             <span class="readout-label" data-i18n="mkt.currentDrawdown">Current Drawdown</span>
             <b id="cur-dd" class="readout-value">—</b>
           </div>
+          <!-- The question the page is opened to answer: how much further
+               before the ladder asks for money again. -->
           <div class="readout">
+            <span class="readout-label" data-i18n="mkt.nextRung">Next Rung</span>
+            <b id="cur-next" class="readout-value">—</b>
+            <span id="cur-next-gap" class="readout-sub"></span>
+          </div>
+          <div class="readout readout-peak">
             <span class="readout-label" data-i18n="mkt.peakToDate">Peak To Date</span>
             <b id="cur-peak" class="readout-value">—</b>
           </div>
@@ -148,7 +155,7 @@
       </section>
 
       <!-- ============================================================== chart -->
-      <section class="board board-chart">
+      <section class="board board-chart" data-pane="market">
         <div class="board-head">
           <h2 id="chart-title">S&amp;P 500</h2>
           <div id="chart-legend" class="legend">
@@ -181,9 +188,10 @@
 
       <!-- ========================================================== workbench -->
       <div class="workbench">
-        <section class="board">
+        <section class="board" data-pane="trade">
           <div class="board-head">
             <h2 data-i18n="panel.allocation">Allocation Guide</h2>
+            <button id="fill-ladder" class="btn btn-primary btn-fill" type="button" data-i18n="alloc.fill" data-i18n-title="alloc.fillHint">Fill ladder</button>
             <label class="base-field">
               <span data-i18n="alloc.base" data-i18n-title="alloc.baseHint">Ladder base</span>
               <input id="ladder-base" type="number" min="0" step="1000" inputmode="numeric" />
@@ -210,7 +218,7 @@
           </table>
         </section>
 
-        <section class="board">
+        <section class="board" data-pane="trade">
           <div class="board-head"><h2 data-i18n="panel.tradeInput">Trade Input</h2></div>
           <div class="board-body">
             <div class="field">
@@ -246,7 +254,7 @@
           </div>
         </section>
 
-        <section class="board">
+        <section class="board" data-pane="trade">
           <div class="board-head"><h2 data-i18n="panel.portfolio">Portfolio</h2></div>
           <div class="board-body">
             <div class="kv">
@@ -284,7 +292,7 @@
 
       <!-- ======================================================== performance -->
       <div class="ledger-row">
-  <section class="board">
+        <section class="board" data-pane="perf">
           <div class="board-head">
             <h2 data-i18n="panel.performance">Performance</h2>
             <span class="board-note" data-i18n="panel.performanceNote">on invested capital</span>
@@ -335,7 +343,7 @@
         </section>
 
         <!-- ================================================================ log -->
-        <section class="board">
+        <section class="board" data-pane="log">
           <div class="board-head">
             <h2 data-i18n="panel.log">Transaction Log</h2>
             <span id="log-count" class="board-note">0 trades logged</span>
@@ -365,7 +373,7 @@
       </div>
     </main>
 
-    <footer class="footer">
+    <footer class="footer" data-pane="log">
       <span data-i18n="footer.disclaimer"
         >Educational simulation only — not investment advice. Index prices exclude dividends, fees and
         taxes.</span
@@ -405,6 +413,28 @@
 
       <a class="footer-feed" href="alerts.xml" data-i18n="footer.feed">Drawdown alerts feed</a>
     </footer>
+
+    <!-- Phone-width only: one pane at a time instead of six boards stacked
+         into a scroll several screens long. Hidden on wider screens, where
+         every board fits side by side anyway. -->
+    <nav id="tabbar" class="tabbar" data-i18n-aria="tab.label">
+      <button type="button" class="tab" data-tab="market" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg>
+        <span data-i18n="tab.market">Market</span>
+      </button>
+      <button type="button" class="tab" data-tab="trade" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h6" /></svg>
+        <span data-i18n="tab.trade">Trade</span>
+      </button>
+      <button type="button" class="tab" data-tab="perf" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7" /></svg>
+        <span data-i18n="tab.perf">Performance</span>
+      </button>
+      <button type="button" class="tab" data-tab="log" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v16H7z" /><path d="M10 9h4M10 13h4" /></svg>
+        <span data-i18n="tab.log">Log</span>
+      </button>
+    </nav>
 
     <script type="module" src="assets/app.js"></script>
   </body>
