@@ -2,19 +2,14 @@ name: Update S&P 500 data
 
 on:
   schedule:
-    # The 16:00 ET close is 20:00 UTC in EDT and 21:00 UTC in EST, and GitHub
-    # Actions cron only understands UTC — it has no idea which one is in
-    # effect on a given day. Rather than track the DST calendar, both times
-    # run every weekday: whichever one lands after today's actual close finds
-    # new data and commits it, and the other one runs into "no new data yet"
-    # or "nothing changed" and quietly no-ops. Together that's a same-day
-    # commit within about 15 minutes of the close, year-round.
-    - cron: '15 20 * * 1-5' # shortly after an EDT close
-    - cron: '15 21 * * 1-5' # shortly after an EST close
-    # 12:10 UTC the next morning, catching whatever FRED (the S&P 500 index)
-    # and justETF (CSPX) hadn't finished publishing by the evening runs —
-    # both routinely lag Tiingo's same-day ETF data by most of a day.
-    - cron: '10 12 * * 1-5'
+    # Once a day, at 12:10 UTC (20:10 in Taipei), Tuesday to Saturday — the
+    # morning after each US session. By then every source has published the
+    # previous close: Tiingo's ETFs within minutes, FRED's indices and
+    # justETF's UCITS lines most of a day later. It used to run three times a
+    # weekday to commit within minutes of the close; the page's live quote
+    # already covers the session itself, and one quiet run a day is a far
+    # gentler footprint for an account than three bot pushes.
+    - cron: '10 12 * * 2-6'
   workflow_dispatch:
 
 # Serialise runs so two commits never race for the same branch.
@@ -24,7 +19,7 @@ concurrency:
 
 permissions:
   contents: write
-  # The drawdown alert opens an issue, which is how the email reaches you.
+  # Only used when ALERT_ISSUES is 'true': the alert can open an issue.
   issues: write
 
 jobs:
@@ -68,62 +63,37 @@ jobs:
           SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
         run: node scripts/drawdown-alert.mjs
 
-      # GitHub disables a scheduled workflow after 60 days with no new commit,
-      # and only commits count — tags, releases and merged pull requests do
-      # not. Commits pushed by GITHUB_TOKEN's bot are widely reported not to
-      # count either, which would leave this workflow switching itself off
-      # eventually despite committing every weekday. Set a KEEPALIVE_PAT
-      # secret (fine-grained, contents:write on this repo alone) and the push
-      # is authored and pushed as the repository owner instead, which does.
-      # Without the secret everything still runs; only the clock is at risk.
+      # Commits as the Actions bot with the job's own GITHUB_TOKEN. No personal
+      # token, and no keepalive commits to stop the schedule from lapsing:
+      # if GitHub ever pauses it after a long quiet spell it emails the owner,
+      # and one click on "Enable workflow" turns it back on.
       - name: Commit if the series changed
-        env:
-          KEEPALIVE_PAT: ${{ secrets.KEEPALIVE_PAT }}
-          OWNER: ${{ github.repository_owner }}
         run: |
-          if [ -n "$KEEPALIVE_PAT" ]; then
-            git config user.name "$OWNER"
-            git config user.email "$OWNER@users.noreply.github.com"
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           # Stage first: `git diff` alone cannot see the file on the very first
           # run, when it is still untracked.
           # The alert's own state travels with the data it was derived from.
           git add data .github/alert-state.json alerts.xml
           if git diff --cached --quiet; then
-            # Quiet markets, a long holiday, or a source that stalled: no new
-            # data means no commit, and enough of those in a row is what runs
-            # the clock down. Touch a marker well inside the 60 days so the
-            # repository is never silent for long enough to be switched off.
-            age=$(( ( $(date +%s) - $(git log -1 --format=%ct) ) / 86400 ))
-            if [ "$age" -lt 40 ]; then
-              echo "No new data; last commit was ${age} days ago, clock is fine."
-              exit 0
-            fi
-            date -u +%Y-%m-%dT%H:%M:%SZ > .github/keepalive
-            git add .github/keepalive
-            git commit -m "chore: keepalive — no commit in ${age} days"
-          else
-            # The newest bar across every instrument: the first entry is the
-            # index, which FRED publishes a day or more behind the ETFs, so
-            # naming its date made a same-day refresh read as a stale one.
-            git commit -m "data: refresh daily closes through $(node -p "require('./data/instruments.json').newest")"
+            echo "No new data; nothing to commit."
+            exit 0
           fi
-
-          if [ -n "$KEEPALIVE_PAT" ]; then
-            git push "https://x-access-token:${KEEPALIVE_PAT}@github.com/${GITHUB_REPOSITORY}.git" \
-              HEAD:${GITHUB_REF_NAME}
-          else
-            git push origin HEAD:${GITHUB_REF_NAME}
-          fi
+          # The newest bar across every instrument: the first entry is the
+          # index, which FRED publishes a day or more behind the ETFs, so
+          # naming its date made a same-day refresh read as a stale one.
+          git commit -m "data: refresh daily closes through $(node -p "require('./data/instruments.json').newest")"
+          git push origin HEAD:${GITHUB_REF_NAME}
 
       # One issue per band crossed. GitHub emails the repository's watchers,
       # which is the whole delivery mechanism — no push service, no server, and
       # it reaches a phone that has the page closed.
+      # Off unless the repository variable ALERT_ISSUES is 'true' (Settings →
+      # Secrets and variables → Actions → Variables). Automated issues on a
+      # schedule are the kind of activity that reads as a bot account.
       - name: Open an issue for each new band
+        if: vars.ALERT_ISSUES == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           ALERT_OUTPUT: ${{ runner.temp }}/alerts.json

@@ -171,10 +171,15 @@ answers on `/s/` but 400s on `/i/` for every index symbol;
 
 ### Refresh
 
-1. **Daily.** `.github/workflows/update-data.yml` runs `scripts/fetch-sp500.mjs` at
-   23:10 UTC on weekdays and commits whatever changed. Each instrument refuses to
-   overwrite itself with a shorter or older series from the same source, so a bad
-   upstream response fails that one instrument instead of corrupting it.
+1. **Daily.** `.github/workflows/update-data.yml` runs `scripts/fetch-sp500.mjs`
+   once a day at 12:10 UTC (20:10 Taipei), Tuesday to Saturday, the morning
+   after each US session, when every source has published, and commits
+   whatever changed. It pushes as the Actions bot with the job's own token: no
+   personal access token and no keepalive commits. If GitHub ever pauses the
+   schedule after a long quiet spell, it emails the owner and one click on
+   *Enable workflow* restarts it. Each instrument refuses to overwrite itself
+   with a shorter or older series from the same source, so a bad upstream
+   response fails that one instrument instead of corrupting it.
 2. **Live during a session.** With a quote proxy deployed (see
    `worker/README.md`) the page refreshes the last bar while the US market is
    open — every 15s in regular hours, every 60s pre-market and after hours,
@@ -266,7 +271,8 @@ The daily refresh does not only update the chart. After fetching, it works out
 which drawdown band each watched instrument is in and, when that band is new,
 tells three audiences:
 
-- **A GitHub issue**, assigned to the repository owner. An assignment notifies
+- **A GitHub issue**, only when the repository variable `ALERT_ISSUES` is
+  `true`, assigned to the repository owner. An assignment notifies
   whatever the watch setting is, so this needs no configuration.
 - **`alerts.xml`**, an Atom feed of the last fifty crossings, linked from the
   footer. Anyone can point a reader at it.
