@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-11-28T03:16:40.806Z",
+  "updatedAt": "2026-12-02T10:46:11.580Z",
   "default": "spy",
-  "newest": "2026-11-27",
+  "newest": "2026-12-01",
   "instruments": [
     {
       "id": "sp500",
@@ -10,9 +10,9 @@
       "group": "sp500",
       "proxy": false,
       "accumulating": false,
-      "start": "2016-11-28",
-      "end": "2026-11-25",
-      "count": 2513
+      "start": "2016-12-01",
+      "end": "2026-11-30",
+      "count": 2512
     },
     {
       "id": "spy",
@@ -22,8 +22,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-01-03",
-      "end": "2026-11-27",
-      "count": 6767
+      "end": "2026-12-01",
+      "count": 6769
     },
     {
       "id": "voo",
@@ -33,8 +33,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2010-09-09",
-      "end": "2026-11-27",
-      "count": 4080
+      "end": "2026-12-01",
+      "count": 4082
     },
     {
       "id": "ivv",
@@ -44,8 +44,41 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-05-19",
-      "end": "2026-11-27",
-      "count": 6671
+      "end": "2026-12-01",
+      "count": 6673
+    },
+    {
+      "id": "spym",
+      "symbol": "SPYM",
+      "name": "SPYM · SPDR Portfolio S&P 500",
+      "group": "sp500",
+      "proxy": true,
+      "accumulating": false,
+      "start": "2005-11-15",
+      "end": "2026-12-01",
+      "count": 5293
+    },
+    {
+      "id": "rsp",
+      "symbol": "RSP",
+      "name": "RSP · Invesco S&P 500 Equal Weight",
+      "group": "sp500",
+      "proxy": true,
+      "accumulating": false,
+      "start": "2003-04-30",
+      "end": "2026-12-01",
+      "count": 5936
+    },
+    {
+      "id": "ndx",
+      "symbol": "^NDX",
+      "name": "Nasdaq 100",
+      "group": "ndx",
+      "proxy": false,
+      "accumulating": false,
+      "start": "2000-01-03",
+      "end": "2026-12-01",
+      "count": 6770
     },
     {
       "id": "qqq",
@@ -55,8 +88,19 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-01-03",
-      "end": "2026-11-27",
-      "count": 6767
+      "end": "2026-12-01",
+      "count": 6769
+    },
+    {
+      "id": "qqqm",
+      "symbol": "QQQM",
+      "name": "QQQM · Invesco Nasdaq 100 (low-cost)",
+      "group": "ndx",
+      "proxy": true,
+      "accumulating": false,
+      "start": "2020-10-13",
+      "end": "2026-12-01",
+      "count": 1541
     },
     {
       "id": "cspx",
@@ -66,8 +110,63 @@
       "proxy": true,
       "accumulating": true,
       "start": "2010-05-19",
-      "end": "2026-11-27",
-      "count": 6037
+      "end": "2026-12-01",
+      "count": 6041
+    },
+    {
+      "id": "vuaa",
+      "symbol": "VUAA",
+      "name": "VUAA · Vanguard S&P 500 UCITS",
+      "group": "sp500-ucits",
+      "proxy": true,
+      "accumulating": true,
+      "start": "2019-05-15",
+      "end": "2026-12-01",
+      "count": 2758
+    },
+    {
+      "id": "spyl",
+      "symbol": "SPYL",
+      "name": "SPYL · SPDR S&P 500 UCITS",
+      "group": "sp500-ucits",
+      "proxy": true,
+      "accumulating": true,
+      "start": "2023-10-31",
+      "end": "2026-12-01",
+      "count": 1128
+    },
+    {
+      "id": "spxs",
+      "symbol": "SPXS",
+      "name": "SPXS · Invesco S&P 500 UCITS",
+      "group": "sp500-ucits",
+      "proxy": true,
+      "accumulating": true,
+      "start": "2010-05-20",
+      "end": "2026-12-01",
+      "count": 6040
+    },
+    {
+      "id": "cndx",
+      "symbol": "CNDX",
+      "name": "CNDX · iShares Nasdaq 100 UCITS",
+      "group": "ndx-ucits",
+      "proxy": true,
+      "accumulating": true,
+      "start": "2010-01-26",
+      "end": "2026-12-01",
+      "count": 6154
+    },
+    {
+      "id": "eqac",
+      "symbol": "EQAC",
+      "name": "EQAC · Invesco EQQQ Nasdaq-100 UCITS",
+      "group": "ndx-ucits",
+      "proxy": true,
+      "accumulating": true,
+      "start": "2018-09-24",
+      "end": "2026-12-01",
+      "count": 2991
     }
   ]
 }
