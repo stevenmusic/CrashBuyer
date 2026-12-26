@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-25T18:40:44.168Z",
+  "updatedAt": "2026-12-26T17:38:13.300Z",
   "default": "spy",
-  "newest": "2026-12-24",
+  "newest": "2026-12-25",
   "instruments": [
     {
       "id": "sp500",
@@ -22,8 +22,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-01-03",
-      "end": "2026-12-24",
-      "count": 6786
+      "end": "2026-12-25",
+      "count": 6787
     },
     {
       "id": "voo",
@@ -33,8 +33,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2010-09-09",
-      "end": "2026-12-24",
-      "count": 4099
+      "end": "2026-12-25",
+      "count": 4100
     },
     {
       "id": "ivv",
@@ -44,8 +44,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-05-19",
-      "end": "2026-12-24",
-      "count": 6690
+      "end": "2026-12-25",
+      "count": 6691
     },
     {
       "id": "spym",
@@ -55,8 +55,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2005-11-15",
-      "end": "2026-12-24",
-      "count": 5310
+      "end": "2026-12-25",
+      "count": 5311
     },
     {
       "id": "rsp",
@@ -66,8 +66,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2003-04-30",
-      "end": "2026-12-24",
-      "count": 5953
+      "end": "2026-12-25",
+      "count": 5954
     },
     {
       "id": "ndx",
@@ -88,8 +88,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2000-01-03",
-      "end": "2026-12-24",
-      "count": 6786
+      "end": "2026-12-25",
+      "count": 6787
     },
     {
       "id": "qqqm",
@@ -99,8 +99,8 @@
       "proxy": true,
       "accumulating": false,
       "start": "2020-10-13",
-      "end": "2026-12-24",
-      "count": 1558
+      "end": "2026-12-25",
+      "count": 1559
     },
     {
       "id": "cspx",
@@ -110,8 +110,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2010-05-19",
-      "end": "2026-12-24",
-      "count": 6064
+      "end": "2026-12-25",
+      "count": 6065
     },
     {
       "id": "vuaa",
@@ -121,8 +121,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2019-05-15",
-      "end": "2026-12-24",
-      "count": 2781
+      "end": "2026-12-25",
+      "count": 2782
     },
     {
       "id": "spyl",
@@ -132,8 +132,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2023-10-31",
-      "end": "2026-12-24",
-      "count": 1151
+      "end": "2026-12-25",
+      "count": 1152
     },
     {
       "id": "spxs",
@@ -143,8 +143,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2010-05-20",
-      "end": "2026-12-24",
-      "count": 6063
+      "end": "2026-12-25",
+      "count": 6064
     },
     {
       "id": "cndx",
@@ -154,8 +154,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2010-01-26",
-      "end": "2026-12-24",
-      "count": 6177
+      "end": "2026-12-25",
+      "count": 6178
     },
     {
       "id": "eqac",
@@ -165,8 +165,8 @@
       "proxy": true,
       "accumulating": true,
       "start": "2018-09-24",
-      "end": "2026-12-24",
-      "count": 3014
+      "end": "2026-12-25",
+      "count": 3015
     }
   ]
 }
